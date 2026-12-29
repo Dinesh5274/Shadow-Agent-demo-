@@ -39,6 +39,7 @@
   let playerStepTimer = 0;
   let guardStepTimer = 0;
   let detectingGuardIndex = -1;
+  let level2Unlocked = false;
 
   // --- Web Audio API Synthesizer ---
   let audioCtx = null;
@@ -395,7 +396,11 @@
     levelData = cloneLevel(index);
     player.x = levelData.spawn.x;
     player.y = levelData.spawn.y;
+    player.moving = false;
+    player.facing = 0;
     levelTime = 0;
+    playerStepTimer = 0;
+    guardStepTimer = 0;
     detectingGuardIndex = -1;
     if (!keepScore) {
       score = 0;
@@ -743,6 +748,7 @@
       updateHUD();
 
       if (currentLevelIndex < LEVELS.length - 1) {
+        level2Unlocked = true;
         state = "COMPLETED";
         showOverlay(
           "LEVEL COMPLETED",
@@ -1047,7 +1053,9 @@
       <h3>Select Mission</h3>
       <div class="menu-panel-actions">
         <button id="pick-lvl-1" class="btn-secondary">Level 1: Training</button>
-        <button id="pick-lvl-2" class="btn-secondary">Level 2: Security</button>
+        <button id="pick-lvl-2" class="btn-secondary" ${level2Unlocked ? "" : "disabled"}>
+          ${level2Unlocked ? "Level 2: Security" : "Level 2: Locked"}
+        </button>
       </div>
     `;
     document.getElementById("pick-lvl-1").addEventListener("click", () => {
@@ -1055,11 +1063,13 @@
       state = "PLAYABLE";
       hideOverlay();
     });
-    document.getElementById("pick-lvl-2").addEventListener("click", () => {
-      loadLevel(1, false);
-      state = "PLAYABLE";
-      hideOverlay();
-    });
+    if (level2Unlocked) {
+      document.getElementById("pick-lvl-2").addEventListener("click", () => {
+        loadLevel(1, false);
+        state = "PLAYABLE";
+        hideOverlay();
+      });
+    }
   });
 
   btnMenuInstructions.addEventListener("click", () => {
@@ -1115,7 +1125,9 @@
       <h3>Select Mission</h3>
       <div class="menu-panel-actions">
         <button id="pick-lvl-1" class="btn-secondary">Level 1: Training</button>
-        <button id="pick-lvl-2" class="btn-secondary">Level 2: Security</button>
+        <button id="pick-lvl-2" class="btn-secondary" ${level2Unlocked ? "" : "disabled"}>
+          ${level2Unlocked ? "Level 2: Security" : "Level 2: Locked"}
+        </button>
       </div>
     `;
     document.getElementById("pick-lvl-1").addEventListener("click", () => {
@@ -1123,11 +1135,13 @@
       state = "PLAYABLE";
       hideOverlay();
     });
-    document.getElementById("pick-lvl-2").addEventListener("click", () => {
-      loadLevel(1, false);
-      state = "PLAYABLE";
-      hideOverlay();
-    });
+    if (level2Unlocked) {
+      document.getElementById("pick-lvl-2").addEventListener("click", () => {
+        loadLevel(1, false);
+        state = "PLAYABLE";
+        hideOverlay();
+      });
+    }
   });
 
   btnMenuInstructions.addEventListener("click", () => {
@@ -1178,7 +1192,9 @@
       <h3>Select Mission</h3>
       <div class="menu-panel-actions">
         <button id="pick-lvl-1" class="btn-secondary">Level 1: Training</button>
-        <button id="pick-lvl-2" class="btn-secondary">Level 2: Security</button>
+        <button id="pick-lvl-2" class="btn-secondary" ${level2Unlocked ? "" : "disabled"}>
+          ${level2Unlocked ? "Level 2: Security" : "Level 2: Locked"}
+        </button>
       </div>
     `;
     document.getElementById("pick-lvl-1").addEventListener("click", () => {
@@ -1186,11 +1202,13 @@
       state = "PLAYABLE";
       hideOverlay();
     });
-    document.getElementById("pick-lvl-2").addEventListener("click", () => {
-      loadLevel(1, false);
-      state = "PLAYABLE";
-      hideOverlay();
-    });
+    if (level2Unlocked) {
+      document.getElementById("pick-lvl-2").addEventListener("click", () => {
+        loadLevel(1, false);
+        state = "PLAYABLE";
+        hideOverlay();
+      });
+    }
   });
 
   btnMenuInstructions.addEventListener("click", () => {
@@ -1278,7 +1296,9 @@
       <h3>Select Mission</h3>
       <div class="menu-panel-actions">
         <button id="pick-lvl-1" class="btn-secondary">Level 1: Training</button>
-        <button id="pick-lvl-2" class="btn-secondary">Level 2: Security</button>
+        <button id="pick-lvl-2" class="btn-secondary" ${level2Unlocked ? "" : "disabled"}>
+          ${level2Unlocked ? "Level 2: Security" : "Level 2: Locked"}
+        </button>
       </div>
     `;
     document.getElementById("pick-lvl-1").addEventListener("click", () => {
@@ -1286,11 +1306,13 @@
       state = "PLAYABLE";
       hideOverlay();
     });
-    document.getElementById("pick-lvl-2").addEventListener("click", () => {
-      loadLevel(1, false);
-      state = "PLAYABLE";
-      hideOverlay();
-    });
+    if (level2Unlocked) {
+      document.getElementById("pick-lvl-2").addEventListener("click", () => {
+        loadLevel(1, false);
+        state = "PLAYABLE";
+        hideOverlay();
+      });
+    }
   });
 
   btnMenuInstructions.addEventListener("click", () => {
