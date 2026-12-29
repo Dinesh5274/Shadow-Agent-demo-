@@ -277,19 +277,19 @@
           dir: -1
         },
         {
-          x: 280,
+          x: 700,
           y: 410,
           r: 13,
-          angle: 0,
-          fov: Math.PI / 3,
-          range: 225,
+          angle: Math.PI,
+          fov: Math.PI / 3.2,
+          range: 200,
           type: "patrol",
-          speed: 140,
+          speed: 130,
           waypoints: [
             { x: 220, y: 410 },
             { x: 740, y: 410 }
           ],
-          wpIndex: 1
+          wpIndex: 0
         }
       ]
     }
