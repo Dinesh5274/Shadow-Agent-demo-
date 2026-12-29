@@ -1,0 +1,587 @@
+(() => {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const hudLevel = document.getElementById("hud-level");
+  const hudTerminals = document.getElementById("hud-terminals");
+  const hudScore = document.getElementById("hud-score");
+  const hudTimer = document.getElementById("hud-timer");
+  const btnRestart = document.getElementById("btn-restart");
+
+  const overlay = document.getElementById("overlay");
+  const overlayTitle = document.getElementById("overlay-title");
+  const overlaySubtitle = document.getElementById("overlay-subtitle");
+  const overlayStats = document.getElementById("overlay-stats");
+  const overlayBtn = document.getElementById("overlay-btn");
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const PLAYER_SIZE = 22;
+  const PLAYER_SPEED = 200;
+
+  let state = "MENU"; // MENU | PLAYING | LOSE | LEVEL_COMPLETE | WIN
+  let currentLevelIndex = 0;
+  let score = 0;
+  let levelStartScore = 0;
+  let levelTime = 0;
+  let totalTime = 0;
+  let detectingGuardIndex = -1;
+
+  const keys = {};
+  const player = { x: 0, y: 0, w: PLAYER_SIZE, h: PLAYER_SIZE };
+  let levelData = null;
+
+  const LEVELS = [
+    {
+      name: "Level 1: Training Facility",
+      spawn: { x: 48, y: 460 },
+      walls: [
+        { x: 0, y: 0, w: W, h: 16 },
+        { x: 0, y: H - 16, w: W, h: 16 },
+        { x: 0, y: 0, w: 16, h: H },
+        { x: W - 16, y: 0, w: 16, h: H },
+        { x: 180, y: 260, w: 140, h: 28 },
+        { x: 430, y: 150, w: 28, h: 220 },
+        { x: 640, y: 280, w: 140, h: 28 }
+      ],
+      movingBlockers: [],
+      terminals: [
+        { x: 90, y: 70, w: 28, h: 28, active: false },
+        { x: 840, y: 70, w: 28, h: 28, active: false }
+      ],
+      guards: [
+        {
+          x: 250,
+          y: 160,
+          r: 13,
+          angle: Math.PI / 2,
+          fov: Math.PI / 3,
+          range: 210,
+          type: "rotate",
+          rotSpeed: 0.9,
+          minAngle: 0.2,
+          maxAngle: Math.PI - 0.2,
+          dir: 1
+        },
+        {
+          x: 720,
+          y: 160,
+          r: 13,
+          angle: Math.PI,
+          fov: Math.PI / 3,
+          range: 200,
+          type: "patrol",
+          speed: 75,
+          waypoints: [
+            { x: 720, y: 160 },
+            { x: 720, y: 420 }
+          ],
+          wpIndex: 1
+        }
+      ]
+    },
+    {
+      name: "Level 2: Dynamic Security",
+      spawn: { x: 468, y: 480 },
+      walls: [
+        { x: 0, y: 0, w: W, h: 16 },
+        { x: 0, y: H - 16, w: W, h: 16 },
+        { x: 0, y: 0, w: 16, h: H },
+        { x: W - 16, y: 0, w: 16, h: H },
+        { x: 466, y: 140, w: 28, h: 200 },
+        { x: 160, y: 340, w: 120, h: 24 },
+        { x: 680, y: 340, w: 120, h: 24 }
+      ],
+      movingBlockers: [
+        {
+          x: 190,
+          y: 210,
+          w: 70,
+          h: 22,
+          startX: 140,
+          endX: 330,
+          startY: 210,
+          endY: 210,
+          speed: 110,
+          dir: 1
+        },
+        {
+          x: 680,
+          y: 210,
+          w: 70,
+          h: 22,
+          startX: 560,
+          endX: 760,
+          startY: 210,
+          endY: 210,
+          speed: 125,
+          dir: -1
+        }
+      ],
+      terminals: [
+        { x: 60, y: 60, w: 28, h: 28, active: false },
+        { x: 872, y: 60, w: 28, h: 28, active: false }
+      ],
+      guards: [
+        {
+          x: 240,
+          y: 110,
+          r: 13,
+          angle: Math.PI / 2,
+          fov: Math.PI / 2.8,
+          range: 240,
+          type: "rotate",
+          rotSpeed: 1.35,
+          minAngle: 0.35,
+          maxAngle: Math.PI - 0.35,
+          dir: 1
+        },
+        {
+          x: 720,
+          y: 110,
+          r: 13,
+          angle: Math.PI / 2,
+          fov: Math.PI / 2.8,
+          range: 240,
+          type: "rotate",
+          rotSpeed: 1.45,
+          minAngle: 0.35,
+          maxAngle: Math.PI - 0.35,
+          dir: -1
+        },
+        {
+          x: 280,
+          y: 410,
+          r: 13,
+          angle: 0,
+          fov: Math.PI / 3.2,
+          range: 210,
+          type: "patrol",
+          speed: 120,
+          waypoints: [
+            { x: 240, y: 410 },
+            { x: 720, y: 410 }
+          ],
+          wpIndex: 1
+        }
+      ]
+    }
+  ];
+
+  function cloneLevel(index) {
+    const src = LEVELS[index];
+    return {
+      name: src.name,
+      spawn: { ...src.spawn },
+      walls: src.walls.map((w) => ({ ...w })),
+      movingBlockers: src.movingBlockers.map((b) => ({ ...b })),
+      terminals: src.terminals.map((t) => ({ ...t, active: false })),
+      guards: src.guards.map((g) => ({
+        ...g,
+        waypoints: g.waypoints ? g.waypoints.map((p) => ({ ...p })) : null
+      }))
+    };
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const tenths = Math.floor((sec * 10) % 10);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${tenths}`;
+  }
+
+  function updateHUD() {
+    hudLevel.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
+    const activeCount = levelData ? levelData.terminals.filter((t) => t.active).length : 0;
+    hudTerminals.textContent = `${activeCount} / 2`;
+    hudScore.textContent = score;
+    hudTimer.textContent = formatTime(levelTime);
+  }
+
+  function showOverlay(title, subtitle, btnText, statsText = "") {
+    overlayTitle.textContent = title;
+    overlaySubtitle.textContent = subtitle;
+    overlayBtn.textContent = btnText;
+    if (statsText) {
+      overlayStats.textContent = statsText;
+      overlayStats.classList.remove("hidden");
+    } else {
+      overlayStats.classList.add("hidden");
+    }
+    overlay.classList.remove("hidden");
+  }
+
+  function hideOverlay() {
+    overlay.classList.add("hidden");
+  }
+
+  function loadLevel(index, keepScore = true) {
+    currentLevelIndex = index;
+    levelData = cloneLevel(index);
+    player.x = levelData.spawn.x;
+    player.y = levelData.spawn.y;
+    levelTime = 0;
+    detectingGuardIndex = -1;
+    if (!keepScore) {
+      score = 0;
+      totalTime = 0;
+    }
+    levelStartScore = score;
+    updateHUD();
+  }
+
+  function rectsOverlap(a, b) {
+    return (
+      a.x < b.x + b.w &&
+      a.x + a.w > b.x &&
+      a.y < b.y + b.h &&
+      a.y + a.h > b.y
+    );
+  }
+
+  function movePlayer(dt) {
+    let dx = 0;
+    let dy = 0;
+    if (keys["KeyW"] || keys["ArrowUp"]) dy -= 1;
+    if (keys["KeyS"] || keys["ArrowDown"]) dy += 1;
+    if (keys["KeyA"] || keys["ArrowLeft"]) dx -= 1;
+    if (keys["KeyD"] || keys["ArrowRight"]) dx += 1;
+
+    if (dx !== 0 && dy !== 0) {
+      const inv = 1 / Math.SQRT2;
+      dx *= inv;
+      dy *= inv;
+    }
+
+    const obstacles = levelData.walls.concat(levelData.movingBlockers);
+
+    player.x += dx * PLAYER_SPEED * dt;
+    for (const obs of obstacles) {
+      if (rectsOverlap(player, obs)) {
+        if (dx > 0) player.x = obs.x - player.w;
+        else if (dx < 0) player.x = obs.x + obs.w;
+      }
+    }
+
+    player.y += dy * PLAYER_SPEED * dt;
+    for (const obs of obstacles) {
+      if (rectsOverlap(player, obs)) {
+        if (dy > 0) player.y = obs.y - player.h;
+        else if (dy < 0) player.y = obs.y + obs.h;
+      }
+    }
+  }
+
+  function updateMovingBlockers(dt) {
+    for (const b of levelData.movingBlockers) {
+      b.x += b.speed * b.dir * dt;
+      if (b.x >= b.endX) {
+        b.x = b.endX;
+        b.dir = -1;
+      } else if (b.x <= b.startX) {
+        b.x = b.startX;
+        b.dir = 1;
+      }
+      if (rectsOverlap(player, b)) {
+        if (b.dir > 0) player.x = b.x + b.w;
+        else player.x = b.x - player.w;
+      }
+    }
+  }
+
+  function updateGuards(dt) {
+    for (const g of levelData.guards) {
+      if (g.type === "rotate") {
+        g.angle += g.rotSpeed * g.dir * dt;
+        if (g.angle >= g.maxAngle) {
+          g.angle = g.maxAngle;
+          g.dir = -1;
+        } else if (g.angle <= g.minAngle) {
+          g.angle = g.minAngle;
+          g.dir = 1;
+        }
+      } else if (g.type === "patrol") {
+        const target = g.waypoints[g.wpIndex];
+        const dx = target.x - g.x;
+        const dy = target.y - g.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 4) {
+          g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
+        } else {
+          g.angle = Math.atan2(dy, dx);
+          g.x += (dx / dist) * g.speed * dt;
+          g.y += (dy / dist) * g.speed * dt;
+        }
+      }
+    }
+  }
+
+  function rayIntersectsRect(ox, oy, dx, dy, maxDist, rect) {
+    let tmin = 0;
+    let tmax = maxDist;
+
+    if (Math.abs(dx) < 1e-8) {
+      if (ox < rect.x || ox > rect.x + rect.w) return maxDist;
+    } else {
+      const invD = 1 / dx;
+      let t1 = (rect.x - ox) * invD;
+      let t2 = (rect.x + rect.w - ox) * invD;
+      if (t1 > t2) [t1, t2] = [t2, t1];
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return maxDist;
+    }
+
+    if (Math.abs(dy) < 1e-8) {
+      if (oy < rect.y || oy > rect.y + rect.h) return maxDist;
+    } else {
+      const invD = 1 / dy;
+      let t1 = (rect.y - oy) * invD;
+      let t2 = (rect.y + rect.h - oy) * invD;
+      if (t1 > t2) [t1, t2] = [t2, t1];
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return maxDist;
+    }
+
+    return tmin >= 0 && tmin <= maxDist ? tmin : maxDist;
+  }
+
+  function castRay(ox, oy, angle, maxDist, obstacles) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    let closest = maxDist;
+    for (const obs of obstacles) {
+      const d = rayIntersectsRect(ox, oy, dx, dy, closest, obs);
+      if (d < closest) closest = d;
+    }
+    return { x: ox + dx * closest, y: oy + dy * closest, dist: closest };
+  }
+
+  function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  function checkDetection() {
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2;
+    const obstacles = levelData.walls.concat(levelData.movingBlockers);
+
+    for (let i = 0; i < levelData.guards.length; i++) {
+      const g = levelData.guards[i];
+      const dx = px - g.x;
+      const dy = py - g.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > g.range) continue;
+
+      const angleToPlayer = Math.atan2(dy, dx);
+      const diff = Math.abs(normalizeAngle(angleToPlayer - g.angle));
+      if (diff <= g.fov / 2) {
+        const hit = castRay(g.x, g.y, angleToPlayer, g.range, obstacles);
+        if (hit.dist >= dist - 4) {
+          detectingGuardIndex = i;
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function checkTerminals() {
+    for (const t of levelData.terminals) {
+      if (!t.active && rectsOverlap(player, t)) {
+        t.active = true;
+        score += 500;
+        updateHUD();
+      }
+    }
+
+    if (levelData.terminals.every((t) => t.active)) {
+      const timeBonus = Math.max(100, Math.round(600 - levelTime * 10));
+      score += timeBonus;
+      totalTime += levelTime;
+      updateHUD();
+
+      if (currentLevelIndex < LEVELS.length - 1) {
+        state = "LEVEL_COMPLETE";
+        showOverlay(
+          "LEVEL COMPLETE",
+          `Both terminals activated! Time Bonus: +${timeBonus}`,
+          "Next Level",
+          `Score: ${score}  |  Time: ${formatTime(levelTime)}`
+        );
+      } else {
+        state = "WIN";
+        showOverlay(
+          "MISSION ACCOMPLISHED",
+          "You infiltrated both sectors and activated all secure terminals!",
+          "Play Again",
+          `Final Score: ${score}  |  Total Time: ${formatTime(totalTime)}`
+        );
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.strokeStyle = "#16202e";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 40) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    if (!levelData) return;
+
+    const obstacles = levelData.walls.concat(levelData.movingBlockers);
+
+    levelData.guards.forEach((g, idx) => {
+      const rays = 36;
+      const startAngle = g.angle - g.fov / 2;
+      const step = g.fov / rays;
+
+      ctx.beginPath();
+      ctx.moveTo(g.x, g.y);
+      for (let i = 0; i <= rays; i++) {
+        const a = startAngle + step * i;
+        const pt = castRay(g.x, g.y, a, g.range, obstacles);
+        ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+
+      const isDetecting = state === "LOSE" && idx === detectingGuardIndex;
+      ctx.fillStyle = isDetecting
+        ? "rgba(239, 68, 68, 0.45)"
+        : "rgba(250, 204, 21, 0.22)";
+      ctx.fill();
+    });
+
+    ctx.fillStyle = "#243042";
+    for (const w of levelData.walls) {
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+    }
+
+    for (const b of levelData.movingBlockers) {
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+    }
+
+    for (const t of levelData.terminals) {
+      ctx.fillStyle = t.active ? "#10b981" : "#f59e0b";
+      ctx.fillRect(t.x, t.y, t.w, t.h);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(t.x, t.y, t.w, t.h);
+    }
+
+    for (const g of levelData.guards) {
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#ef4444";
+      ctx.fill();
+      ctx.strokeStyle = "#fecaca";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+    ctx.strokeStyle = "#e0f2fe";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(player.x, player.y, player.w, player.h);
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (state === "PLAYING") {
+      levelTime += dt;
+      updateMovingBlockers(dt);
+      updateGuards(dt);
+      movePlayer(dt);
+      checkTerminals();
+
+      if (state === "PLAYING" && checkDetection()) {
+        state = "LOSE";
+        score = levelStartScore;
+        updateHUD();
+        showOverlay(
+          "DETECTED",
+          "You entered an enemy vision cone!",
+          "Retry Level (R)",
+          `Time: ${formatTime(levelTime)}`
+        );
+      } else {
+        updateHUD();
+      }
+    }
+
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function handleAction() {
+    if (state === "MENU") {
+      loadLevel(0, false);
+      state = "PLAYING";
+      hideOverlay();
+    } else if (state === "LOSE") {
+      loadLevel(currentLevelIndex, true);
+      score = levelStartScore;
+      state = "PLAYING";
+      hideOverlay();
+    } else if (state === "LEVEL_COMPLETE") {
+      loadLevel(currentLevelIndex + 1, true);
+      state = "PLAYING";
+      hideOverlay();
+    } else if (state === "WIN") {
+      loadLevel(0, false);
+      state = "PLAYING";
+      hideOverlay();
+    }
+  }
+
+  function restartCurrentLevel() {
+    if (state === "WIN") {
+      loadLevel(0, false);
+    } else {
+      loadLevel(currentLevelIndex, true);
+      score = levelStartScore;
+    }
+    state = "PLAYING";
+    hideOverlay();
+  }
+
+  window.addEventListener("keydown", (e) => {
+    keys[e.code] = true;
+    if (e.code === "KeyR" && state !== "MENU") {
+      restartCurrentLevel();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keys[e.code] = false;
+  });
+
+  overlayBtn.addEventListener("click", handleAction);
+  btnRestart.addEventListener("click", restartCurrentLevel);
+
+  loadLevel(0, false);
+  requestAnimationFrame(loop);
+})();
