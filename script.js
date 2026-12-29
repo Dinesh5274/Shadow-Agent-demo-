@@ -34,6 +34,7 @@
   const LEVELS = [
     {
       name: "Level 1: Training Facility",
+      timeLimit: null,
       spawn: { x: 48, y: 460 },
       spawnArea: { x: 24, y: 432, w: 72, h: 76 },
       exit: { x: 876, y: 444, w: 52, h: 52 },
@@ -89,6 +90,7 @@
     },
     {
       name: "Level 2: Dynamic Security",
+      timeLimit: 45,
       spawn: { x: 468, y: 480 },
       spawnArea: { x: 440, y: 456, w: 80, h: 60 },
       exit: { x: 454, y: 28, w: 52, h: 44 },
@@ -198,6 +200,7 @@
     const src = LEVELS[index];
     return {
       name: src.name,
+      timeLimit: src.timeLimit ?? null,
       spawn: { ...src.spawn },
       spawnArea: { ...src.spawnArea },
       exit: { ...src.exit },
@@ -224,7 +227,14 @@
     const activeCount = levelData ? levelData.terminals.filter((t) => t.active).length : 0;
     hudTerminals.textContent = `${activeCount} / 2`;
     hudScore.textContent = score;
-    hudTimer.textContent = formatTime(levelTime);
+    if (levelData && levelData.timeLimit !== null) {
+      const remaining = Math.max(0, levelData.timeLimit - levelTime);
+      hudTimer.textContent = formatTime(remaining);
+      hudTimer.style.color = remaining <= 10 ? "#ef4444" : "#38bdf8";
+    } else {
+      hudTimer.textContent = formatTime(levelTime);
+      hudTimer.style.color = "#38bdf8";
+    }
   }
 
   function showOverlay(title, subtitle, btnText, statsText = "") {
@@ -748,6 +758,21 @@
 
     if (state === "PLAYING") {
       levelTime += dt;
+      if (levelData.timeLimit !== null && levelTime >= levelData.timeLimit) {
+        levelTime = levelData.timeLimit;
+        state = "LOSE";
+        score = levelStartScore;
+        updateHUD();
+        showOverlay(
+          "TIME EXPIRED",
+          "You ran out of time before reaching the exit!",
+          "Retry Level (R)",
+          "Time: 00:00.0"
+        );
+        draw();
+        requestAnimationFrame(loop);
+        return;
+      }
       updateMovingBlockers(dt);
       updateGuards(dt);
       movePlayer(dt);
