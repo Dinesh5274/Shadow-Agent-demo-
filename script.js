@@ -116,7 +116,7 @@
           endX: 330,
           startY: 210,
           endY: 210,
-          speed: 110,
+          speed: 130,
           dir: 1
         },
         {
@@ -128,8 +128,20 @@
           endX: 760,
           startY: 210,
           endY: 210,
-          speed: 125,
+          speed: 145,
           dir: -1
+        },
+        {
+          x: 420,
+          y: 380,
+          w: 84,
+          h: 20,
+          startX: 330,
+          endX: 550,
+          startY: 380,
+          endY: 380,
+          speed: 115,
+          dir: 1
         }
       ],
       terminals: [
@@ -142,12 +154,12 @@
           y: 110,
           r: 13,
           angle: Math.PI / 2,
-          fov: Math.PI / 2.8,
-          range: 240,
+          fov: Math.PI / 2.6,
+          range: 250,
           type: "rotate",
-          rotSpeed: 1.35,
-          minAngle: 0.35,
-          maxAngle: Math.PI - 0.35,
+          rotSpeed: 1.55,
+          minAngle: 0.3,
+          maxAngle: Math.PI - 0.3,
           dir: 1
         },
         {
@@ -155,12 +167,12 @@
           y: 110,
           r: 13,
           angle: Math.PI / 2,
-          fov: Math.PI / 2.8,
-          range: 240,
+          fov: Math.PI / 2.6,
+          range: 250,
           type: "rotate",
-          rotSpeed: 1.45,
-          minAngle: 0.35,
-          maxAngle: Math.PI - 0.35,
+          rotSpeed: 1.65,
+          minAngle: 0.3,
+          maxAngle: Math.PI - 0.3,
           dir: -1
         },
         {
@@ -168,13 +180,13 @@
           y: 410,
           r: 13,
           angle: 0,
-          fov: Math.PI / 3.2,
-          range: 210,
+          fov: Math.PI / 3,
+          range: 225,
           type: "patrol",
-          speed: 120,
+          speed: 140,
           waypoints: [
-            { x: 240, y: 410 },
-            { x: 720, y: 410 }
+            { x: 220, y: 410 },
+            { x: 740, y: 410 }
           ],
           wpIndex: 1
         }
