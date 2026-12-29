@@ -29,7 +29,7 @@
   const PLAYER_SIZE = 22;
   const PLAYER_SPEED = 200;
 
-  let state = "MENU"; // MENU | PLAYING | LOSE | LEVEL_COMPLETE | WIN
+  let state = "MENU"; // MENU | PLAYABLE | DETECTED | COMPLETED | GAME_OVER | VICTORY
   let currentLevelIndex = 0;
   let score = 0;
   let levelStartScore = 0;
@@ -743,17 +743,17 @@
       updateHUD();
 
       if (currentLevelIndex < LEVELS.length - 1) {
-        state = "LEVEL_COMPLETE";
+        state = "COMPLETED";
         showOverlay(
-          "LEVEL COMPLETE",
+          "LEVEL COMPLETED",
           `Both terminals activated and exit reached! Time Bonus: +${timeBonus}`,
           "Next Level",
           `Score: ${score}  |  Time: ${formatTime(levelTime)}`
         );
       } else {
-        state = "WIN";
+        state = "VICTORY";
         showOverlay(
-          "MISSION ACCOMPLISHED",
+          "VICTORY — MISSION ACCOMPLISHED",
           "You infiltrated both sectors, activated all terminals, and reached the exit!",
           "Play Again",
           `Final Score: ${score}  |  Total Time: ${formatTime(totalTime)}`
@@ -842,7 +842,7 @@
       }
       ctx.closePath();
 
-      const isDetecting = state === "LOSE" && idx === detectingGuardIndex;
+      const isDetecting = state === "DETECTED" && idx === detectingGuardIndex;
       const grad = ctx.createRadialGradient(g.x, g.y, 10, g.x, g.y, g.range);
       if (isDetecting) {
         grad.addColorStop(0, "rgba(239, 68, 68, 0.65)");
@@ -967,11 +967,11 @@
     // Security lighting vignette & detection warning
     const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.65);
     vig.addColorStop(0, "rgba(0, 0, 0, 0)");
-    vig.addColorStop(1, state === "LOSE" ? "rgba(239, 68, 68, 0.28)" : "rgba(0, 0, 0, 0.32)");
+    vig.addColorStop(1, state === "DETECTED" || state === "GAME_OVER" ? "rgba(239, 68, 68, 0.28)" : "rgba(0, 0, 0, 0.32)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, W, H);
 
-    if (state === "LOSE") {
+    if (state === "DETECTED") {
       ctx.fillStyle = "rgba(239, 68, 68, 0.9)";
       ctx.font = "bold 16px system-ui, sans-serif";
       ctx.textAlign = "center";
@@ -986,7 +986,7 @@
     lastTime = now;
     animClock += dt;
 
-    if (state === "PLAYING") {
+    if (state === "PLAYABLE") {
       levelTime += dt;
       const anyGuardMoving = levelData.guards.some(
         (g) => g.type === "patrol" && (!g.pauseTimer || g.pauseTimer <= 0)
@@ -1000,11 +1000,11 @@
       }
       if (levelData.timeLimit !== null && levelTime >= levelData.timeLimit) {
         levelTime = levelData.timeLimit;
-        state = "LOSE";
+        state = "GAME_OVER";
         score = levelStartScore;
         updateHUD();
         showOverlay(
-          "TIME EXPIRED",
+          "GAME OVER — TIME EXPIRED",
           "You ran out of time before reaching the exit!",
           "Retry Level (R)",
           "Time: 00:00.0"
@@ -1018,8 +1018,8 @@
       movePlayer(dt);
       checkTerminals(dt);
 
-      if (state === "PLAYING" && checkDetection()) {
-        state = "LOSE";
+      if (state === "PLAYABLE" && checkDetection()) {
+        state = "DETECTED";
         score = levelStartScore;
         playDetectionAlert();
         updateHUD();
@@ -1052,12 +1052,12 @@
     `;
     document.getElementById("pick-lvl-1").addEventListener("click", () => {
       loadLevel(0, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
     });
     document.getElementById("pick-lvl-2").addEventListener("click", () => {
       loadLevel(1, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
     });
   });
@@ -1096,18 +1096,18 @@
   });
 
   loadLevel(0, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
-    } else if (state === "LOSE") {
+    } else if (state === "DETECTED" || state === "GAME_OVER") {
       loadLevel(currentLevelIndex, true);
       score = levelStartScore;
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
-    } else if (state === "LEVEL_COMPLETE") {
+    } else if (state === "COMPLETED") {
       loadLevel(currentLevelIndex + 1, true);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
-    } else if (state === "WIN") {
+    } else if (state === "VICTORY") {
       btnMenuLevels.addEventListener("click", () => {
     ensureAudio();
     menuPanel.classList.remove("hidden");
@@ -1120,12 +1120,12 @@
     `;
     document.getElementById("pick-lvl-1").addEventListener("click", () => {
       loadLevel(0, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
     });
     document.getElementById("pick-lvl-2").addEventListener("click", () => {
       loadLevel(1, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
     });
   });
@@ -1164,13 +1164,13 @@
   });
 
   loadLevel(0, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
     }
   }
 
   function restartCurrentLevel() {
-    if (state === "WIN") {
+    if (state === "VICTORY") {
       btnMenuLevels.addEventListener("click", () => {
     ensureAudio();
     menuPanel.classList.remove("hidden");
@@ -1183,12 +1183,12 @@
     `;
     document.getElementById("pick-lvl-1").addEventListener("click", () => {
       loadLevel(0, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
     });
     document.getElementById("pick-lvl-2").addEventListener("click", () => {
       loadLevel(1, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
     });
   });
@@ -1283,12 +1283,12 @@
     `;
     document.getElementById("pick-lvl-1").addEventListener("click", () => {
       loadLevel(0, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
     });
     document.getElementById("pick-lvl-2").addEventListener("click", () => {
       loadLevel(1, false);
-      state = "PLAYING";
+      state = "PLAYABLE";
       hideOverlay();
     });
   });
