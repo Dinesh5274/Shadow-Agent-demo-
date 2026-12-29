@@ -25,10 +25,11 @@
   let levelStartScore = 0;
   let levelTime = 0;
   let totalTime = 0;
+  let animClock = 0;
   let detectingGuardIndex = -1;
 
   const keys = {};
-  const player = { x: 0, y: 0, w: PLAYER_SIZE, h: PLAYER_SIZE };
+  const player = { x: 0, y: 0, w: PLAYER_SIZE, h: PLAYER_SIZE, moving: false, facing: 0 };
   let levelData = null;
 
   const LEVELS = [
@@ -293,6 +294,11 @@
       const inv = 1 / Math.SQRT2;
       dx *= inv;
       dy *= inv;
+    }
+
+    player.moving = dx !== 0 || dy !== 0;
+    if (player.moving) {
+      player.facing = Math.atan2(dy, dx);
     }
 
     const obstacles = levelData.walls.concat(levelData.movingBlockers);
@@ -697,9 +703,16 @@
       ctx.closePath();
 
       const isDetecting = state === "LOSE" && idx === detectingGuardIndex;
-      ctx.fillStyle = isDetecting
-        ? "rgba(239, 68, 68, 0.45)"
-        : "rgba(250, 204, 21, 0.22)";
+      const grad = ctx.createRadialGradient(g.x, g.y, 10, g.x, g.y, g.range);
+      if (isDetecting) {
+        grad.addColorStop(0, "rgba(239, 68, 68, 0.65)");
+        grad.addColorStop(1, "rgba(239, 68, 68, 0.12)");
+      } else {
+        const pulse = 0.24 + Math.sin(animClock * 4 + idx) * 0.04;
+        grad.addColorStop(0, `rgba(250, 204, 21, ${pulse + 0.12})`);
+        grad.addColorStop(1, "rgba(250, 204, 21, 0.04)");
+      }
+      ctx.fillStyle = grad;
       ctx.fill();
     });
 
@@ -717,6 +730,24 @@
     }
 
     for (const t of levelData.terminals) {
+      const cx = t.x + t.w / 2;
+      const cy = t.y + t.h / 2;
+
+      // Terminal activation / beacon ring animation
+      if (t.active) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(16, 185, 129, 0.18)";
+        ctx.fill();
+      } else {
+        const pulseR = 18 + Math.sin(animClock * 4) * 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+        ctx.strokeStyle = t.progress > 0 ? "rgba(56, 189, 248, 0.7)" : "rgba(245, 158, 11, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
       ctx.fillStyle = t.active ? "#10b981" : "#f59e0b";
       ctx.fillRect(t.x, t.y, t.w, t.h);
       ctx.strokeStyle = "#ffffff";
@@ -748,8 +779,12 @@
     }
 
     for (const g of levelData.guards) {
+      const bob = g.type === "patrol" && (!g.pauseTimer || g.pauseTimer <= 0)
+        ? Math.sin(animClock * 10) * 1.5
+        : 0;
+
       ctx.beginPath();
-      ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+      ctx.arc(g.x, g.y + bob, g.r, 0, Math.PI * 2);
       ctx.fillStyle = "#ef4444";
       ctx.fill();
       ctx.strokeStyle = "#fecaca";
@@ -758,7 +793,7 @@
 
       // Facing indicator
       const fx = g.x + Math.cos(g.angle) * (g.r - 3);
-      const fy = g.y + Math.sin(g.angle) * (g.r - 3);
+      const fy = g.y + bob + Math.sin(g.angle) * (g.r - 3);
       ctx.beginPath();
       ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
       ctx.fillStyle = "#fef08a";
@@ -774,17 +809,42 @@
       ctx.fillText("3. Hold [E] at both terminals, then reach EXIT", 520, 495);
     }
 
+    const pBob = player.moving ? Math.sin(animClock * 14) * 1.8 : 0;
     ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(player.x, player.y, player.w, player.h);
+    ctx.fillRect(player.x, player.y + pBob, player.w, player.h);
     ctx.strokeStyle = "#e0f2fe";
     ctx.lineWidth = 2;
-    ctx.strokeRect(player.x, player.y, player.w, player.h);
+    ctx.strokeRect(player.x, player.y + pBob, player.w, player.h);
+
+    // Agent directional visor
+    const vx = player.x + player.w / 2 + Math.cos(player.facing) * 6;
+    const vy = player.y + pBob + player.h / 2 + Math.sin(player.facing) * 6;
+    ctx.beginPath();
+    ctx.arc(vx, vy, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+
+    // Security lighting vignette & detection warning
+    const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.65);
+    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vig.addColorStop(1, state === "LOSE" ? "rgba(239, 68, 68, 0.28)" : "rgba(0, 0, 0, 0.32)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    if (state === "LOSE") {
+      ctx.fillStyle = "rgba(239, 68, 68, 0.9)";
+      ctx.font = "bold 16px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("! SECURITY ALERT !", W / 2, 42);
+      ctx.textAlign = "left";
+    }
   }
 
   let lastTime = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
+    animClock += dt;
 
     if (state === "PLAYING") {
       levelTime += dt;
