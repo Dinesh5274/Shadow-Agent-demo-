@@ -713,6 +713,15 @@
       ctx.fill();
     }
 
+    // Training hints on Level 1 (no time pressure)
+    if (currentLevelIndex === 0) {
+      ctx.fillStyle = "rgba(148, 163, 184, 0.75)";
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.fillText("1. Avoid yellow vision cones", 28, 395);
+      ctx.fillText("2. Use walls as cover", 185, 250);
+      ctx.fillText("3. Hold [E] at both terminals, then reach EXIT", 520, 495);
+    }
+
     ctx.fillStyle = "#38bdf8";
     ctx.fillRect(player.x, player.y, player.w, player.h);
     ctx.strokeStyle = "#e0f2fe";
