@@ -35,6 +35,13 @@
     {
       name: "Level 1: Training Facility",
       spawn: { x: 48, y: 460 },
+      spawnArea: { x: 24, y: 432, w: 72, h: 76 },
+      exit: { x: 876, y: 444, w: 52, h: 52 },
+      safeZones: [
+        { x: 24, y: 432, w: 72, h: 76 },
+        { x: 180, y: 292, w: 140, h: 48 },
+        { x: 462, y: 210, w: 48, h: 120 }
+      ],
       walls: [
         { x: 0, y: 0, w: W, h: 16 },
         { x: 0, y: H - 16, w: W, h: 16 },
@@ -83,6 +90,13 @@
     {
       name: "Level 2: Dynamic Security",
       spawn: { x: 468, y: 480 },
+      spawnArea: { x: 440, y: 456, w: 80, h: 60 },
+      exit: { x: 454, y: 28, w: 52, h: 44 },
+      safeZones: [
+        { x: 440, y: 456, w: 80, h: 60 },
+        { x: 160, y: 368, w: 120, h: 36 },
+        { x: 680, y: 368, w: 120, h: 36 }
+      ],
       walls: [
         { x: 0, y: 0, w: W, h: 16 },
         { x: 0, y: H - 16, w: W, h: 16 },
@@ -173,6 +187,9 @@
     return {
       name: src.name,
       spawn: { ...src.spawn },
+      spawnArea: { ...src.spawnArea },
+      exit: { ...src.exit },
+      safeZones: src.safeZones.map((z) => ({ ...z })),
       walls: src.walls.map((w) => ({ ...w })),
       movingBlockers: src.movingBlockers.map((b) => ({ ...b })),
       terminals: src.terminals.map((t) => ({ ...t, active: false })),
@@ -254,6 +271,50 @@
     }
 
     const obstacles = levelData.walls.concat(levelData.movingBlockers);
+
+    // Safe movement areas
+    for (const z of levelData.safeZones) {
+      ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+      ctx.fillRect(z.x, z.y, z.w, z.h);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(z.x, z.y, z.w, z.h);
+    }
+
+    // Spawn area label
+    ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+    ctx.fillRect(levelData.spawnArea.x, levelData.spawnArea.y, levelData.spawnArea.w, levelData.spawnArea.h);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 10px system-ui, sans-serif";
+    ctx.fillText("SPAWN", levelData.spawnArea.x + 6, levelData.spawnArea.y + 14);
+
+    // Guard patrol paths
+    ctx.save();
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.35)";
+    ctx.lineWidth = 2;
+    for (const g of levelData.guards) {
+      if (g.type === "patrol" && g.waypoints && g.waypoints.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(g.waypoints[0].x, g.waypoints[0].y);
+        for (let i = 1; i < g.waypoints.length; i++) {
+          ctx.lineTo(g.waypoints[i].x, g.waypoints[i].y);
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Exit location
+    const exitUnlocked = levelData.terminals.every((t) => t.active);
+    ctx.fillStyle = exitUnlocked ? "rgba(16, 185, 129, 0.28)" : "rgba(100, 116, 139, 0.2)";
+    ctx.fillRect(levelData.exit.x, levelData.exit.y, levelData.exit.w, levelData.exit.h);
+    ctx.strokeStyle = exitUnlocked ? "#10b981" : "#64748b";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(levelData.exit.x, levelData.exit.y, levelData.exit.w, levelData.exit.h);
+    ctx.fillStyle = exitUnlocked ? "#34d399" : "#94a3b8";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.fillText("EXIT", levelData.exit.x + 12, levelData.exit.y + levelData.exit.h / 2 + 4);
 
     player.x += dx * PLAYER_SPEED * dt;
     for (const obs of obstacles) {
@@ -369,6 +430,50 @@
     const py = player.y + player.h / 2;
     const obstacles = levelData.walls.concat(levelData.movingBlockers);
 
+    // Safe movement areas
+    for (const z of levelData.safeZones) {
+      ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+      ctx.fillRect(z.x, z.y, z.w, z.h);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(z.x, z.y, z.w, z.h);
+    }
+
+    // Spawn area label
+    ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+    ctx.fillRect(levelData.spawnArea.x, levelData.spawnArea.y, levelData.spawnArea.w, levelData.spawnArea.h);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 10px system-ui, sans-serif";
+    ctx.fillText("SPAWN", levelData.spawnArea.x + 6, levelData.spawnArea.y + 14);
+
+    // Guard patrol paths
+    ctx.save();
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.35)";
+    ctx.lineWidth = 2;
+    for (const g of levelData.guards) {
+      if (g.type === "patrol" && g.waypoints && g.waypoints.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(g.waypoints[0].x, g.waypoints[0].y);
+        for (let i = 1; i < g.waypoints.length; i++) {
+          ctx.lineTo(g.waypoints[i].x, g.waypoints[i].y);
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Exit location
+    const exitUnlocked = levelData.terminals.every((t) => t.active);
+    ctx.fillStyle = exitUnlocked ? "rgba(16, 185, 129, 0.28)" : "rgba(100, 116, 139, 0.2)";
+    ctx.fillRect(levelData.exit.x, levelData.exit.y, levelData.exit.w, levelData.exit.h);
+    ctx.strokeStyle = exitUnlocked ? "#10b981" : "#64748b";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(levelData.exit.x, levelData.exit.y, levelData.exit.w, levelData.exit.h);
+    ctx.fillStyle = exitUnlocked ? "#34d399" : "#94a3b8";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.fillText("EXIT", levelData.exit.x + 12, levelData.exit.y + levelData.exit.h / 2 + 4);
+
     for (let i = 0; i < levelData.guards.length; i++) {
       const g = levelData.guards[i];
       const dx = px - g.x;
@@ -398,7 +503,8 @@
       }
     }
 
-    if (levelData.terminals.every((t) => t.active)) {
+    const allActive = levelData.terminals.every((t) => t.active);
+    if (allActive && rectsOverlap(player, levelData.exit)) {
       const timeBonus = Math.max(100, Math.round(600 - levelTime * 10));
       score += timeBonus;
       totalTime += levelTime;
@@ -408,7 +514,7 @@
         state = "LEVEL_COMPLETE";
         showOverlay(
           "LEVEL COMPLETE",
-          `Both terminals activated! Time Bonus: +${timeBonus}`,
+          `Both terminals activated and exit reached! Time Bonus: +${timeBonus}`,
           "Next Level",
           `Score: ${score}  |  Time: ${formatTime(levelTime)}`
         );
@@ -416,7 +522,7 @@
         state = "WIN";
         showOverlay(
           "MISSION ACCOMPLISHED",
-          "You infiltrated both sectors and activated all secure terminals!",
+          "You infiltrated both sectors, activated all terminals, and reached the exit!",
           "Play Again",
           `Final Score: ${score}  |  Total Time: ${formatTime(totalTime)}`
         );
@@ -445,6 +551,50 @@
     if (!levelData) return;
 
     const obstacles = levelData.walls.concat(levelData.movingBlockers);
+
+    // Safe movement areas
+    for (const z of levelData.safeZones) {
+      ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+      ctx.fillRect(z.x, z.y, z.w, z.h);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(z.x, z.y, z.w, z.h);
+    }
+
+    // Spawn area label
+    ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+    ctx.fillRect(levelData.spawnArea.x, levelData.spawnArea.y, levelData.spawnArea.w, levelData.spawnArea.h);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 10px system-ui, sans-serif";
+    ctx.fillText("SPAWN", levelData.spawnArea.x + 6, levelData.spawnArea.y + 14);
+
+    // Guard patrol paths
+    ctx.save();
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.35)";
+    ctx.lineWidth = 2;
+    for (const g of levelData.guards) {
+      if (g.type === "patrol" && g.waypoints && g.waypoints.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(g.waypoints[0].x, g.waypoints[0].y);
+        for (let i = 1; i < g.waypoints.length; i++) {
+          ctx.lineTo(g.waypoints[i].x, g.waypoints[i].y);
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Exit location
+    const exitUnlocked = levelData.terminals.every((t) => t.active);
+    ctx.fillStyle = exitUnlocked ? "rgba(16, 185, 129, 0.28)" : "rgba(100, 116, 139, 0.2)";
+    ctx.fillRect(levelData.exit.x, levelData.exit.y, levelData.exit.w, levelData.exit.h);
+    ctx.strokeStyle = exitUnlocked ? "#10b981" : "#64748b";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(levelData.exit.x, levelData.exit.y, levelData.exit.w, levelData.exit.h);
+    ctx.fillStyle = exitUnlocked ? "#34d399" : "#94a3b8";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.fillText("EXIT", levelData.exit.x + 12, levelData.exit.y + levelData.exit.h / 2 + 4);
 
     levelData.guards.forEach((g, idx) => {
       const rays = 36;
