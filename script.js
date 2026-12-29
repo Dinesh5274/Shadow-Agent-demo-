@@ -110,6 +110,7 @@
       ],
       movingBlockers: [
         {
+          axis: "x",
           x: 190,
           y: 210,
           w: 70,
@@ -122,6 +123,7 @@
           dir: 1
         },
         {
+          axis: "x",
           x: 680,
           y: 210,
           w: 70,
@@ -134,15 +136,16 @@
           dir: -1
         },
         {
+          axis: "y",
           x: 420,
-          y: 380,
-          w: 84,
-          h: 20,
-          startX: 330,
-          endX: 550,
-          startY: 380,
-          endY: 380,
-          speed: 115,
+          y: 360,
+          w: 22,
+          h: 64,
+          startX: 420,
+          endX: 420,
+          startY: 250,
+          endY: 430,
+          speed: 105,
           dir: 1
         }
       ],
@@ -357,17 +360,44 @@
 
   function updateMovingBlockers(dt) {
     for (const b of levelData.movingBlockers) {
-      b.x += b.speed * b.dir * dt;
-      if (b.x >= b.endX) {
-        b.x = b.endX;
-        b.dir = -1;
-      } else if (b.x <= b.startX) {
-        b.x = b.startX;
-        b.dir = 1;
-      }
-      if (rectsOverlap(player, b)) {
-        if (b.dir > 0) player.x = b.x + b.w;
-        else player.x = b.x - player.w;
+      if (b.axis === "y") {
+        b.y += b.speed * b.dir * dt;
+        if (b.y >= b.endY) {
+          b.y = b.endY;
+          b.dir = -1;
+        } else if (b.y <= b.startY) {
+          b.y = b.startY;
+          b.dir = 1;
+        }
+        if (rectsOverlap(player, b)) {
+          if (b.dir > 0) player.y = b.y + b.h;
+          else player.y = b.y - player.h;
+          // If wedged against a wall, nudge horizontally so player is never trapped
+          for (const w of levelData.walls) {
+            if (rectsOverlap(player, w)) {
+              player.x = b.x + b.w + 2;
+            }
+          }
+        }
+      } else {
+        b.x += b.speed * b.dir * dt;
+        if (b.x >= b.endX) {
+          b.x = b.endX;
+          b.dir = -1;
+        } else if (b.x <= b.startX) {
+          b.x = b.startX;
+          b.dir = 1;
+        }
+        if (rectsOverlap(player, b)) {
+          if (b.dir > 0) player.x = b.x + b.w;
+          else player.x = b.x - player.w;
+          // If wedged against a wall, nudge vertically so player is never trapped
+          for (const w of levelData.walls) {
+            if (rectsOverlap(player, w)) {
+              player.y = b.y + b.h + 2;
+            }
+          }
+        }
       }
     }
   }
