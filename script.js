@@ -39,7 +39,7 @@
   let playerStepTimer = 0;
   let guardStepTimer = 0;
   let detectingGuardIndex = -1;
-  let level2Unlocked = false;
+  let level2Unlocked = true;
 
   // --- Web Audio API Synthesizer ---
   let audioCtx = null;
@@ -395,6 +395,7 @@
   function loadLevel(index, keepScore = true) {
     currentLevelIndex = index;
     levelData = cloneLevel(index);
+    trail.length = 0;
     player.x = levelData.spawn.x;
     player.y = levelData.spawn.y;
     player.moving = false;
