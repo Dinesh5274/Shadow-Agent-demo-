@@ -362,16 +362,32 @@
           g.dir = 1;
         }
       } else if (g.type === "patrol") {
+        if (g.pauseTimer && g.pauseTimer > 0) {
+          g.pauseTimer -= dt;
+          continue;
+        }
+
         const target = g.waypoints[g.wpIndex];
         const dx = target.x - g.x;
         const dy = target.y - g.y;
         const dist = Math.hypot(dx, dy);
+
         if (dist < 4) {
+          g.x = target.x;
+          g.y = target.y;
           g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
+          g.pauseTimer = 0.45;
         } else {
-          g.angle = Math.atan2(dy, dx);
-          g.x += (dx / dist) * g.speed * dt;
-          g.y += (dy / dist) * g.speed * dt;
+          const desiredAngle = Math.atan2(dy, dx);
+          const angleDiff = normalizeAngle(desiredAngle - g.angle);
+          const turnSpeed = 5.0;
+          if (Math.abs(angleDiff) > 0.05) {
+            g.angle += Math.sign(angleDiff) * Math.min(Math.abs(angleDiff), turnSpeed * dt);
+          } else {
+            g.angle = desiredAngle;
+            g.x += (dx / dist) * g.speed * dt;
+            g.y += (dy / dist) * g.speed * dt;
+          }
         }
       }
     }
@@ -646,6 +662,14 @@
       ctx.strokeStyle = "#fecaca";
       ctx.lineWidth = 2;
       ctx.stroke();
+
+      // Facing indicator
+      const fx = g.x + Math.cos(g.angle) * (g.r - 3);
+      const fy = g.y + Math.sin(g.angle) * (g.r - 3);
+      ctx.beginPath();
+      ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#fef08a";
+      ctx.fill();
     }
 
     ctx.fillStyle = "#38bdf8";
