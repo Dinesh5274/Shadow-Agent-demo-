@@ -19,6 +19,10 @@
   const overlaySubtitle = document.getElementById("overlay-subtitle");
   const overlayStats = document.getElementById("overlay-stats");
   const overlayBtn = document.getElementById("overlay-btn");
+  const btnMenuLevels = document.getElementById("btn-menu-levels");
+  const btnMenuInstructions = document.getElementById("btn-menu-instructions");
+  const btnMenuSettings = document.getElementById("btn-menu-settings");
+  const menuPanel = document.getElementById("menu-panel");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -365,7 +369,7 @@
     }
   }
 
-  function showOverlay(title, subtitle, btnText, statsText = "") {
+  function showOverlay(title, subtitle, btnText, statsText = "", isMainMenu = false) {
     overlayTitle.textContent = title;
     overlaySubtitle.textContent = subtitle;
     overlayBtn.textContent = btnText;
@@ -375,6 +379,10 @@
     } else {
       overlayStats.classList.add("hidden");
     }
+    btnMenuLevels.style.display = isMainMenu ? "block" : "none";
+    btnMenuInstructions.style.display = isMainMenu ? "block" : "none";
+    btnMenuSettings.style.display = isMainMenu ? "block" : "none";
+    menuPanel.classList.add("hidden");
     overlay.classList.remove("hidden");
   }
 
@@ -1032,7 +1040,62 @@
 
   function handleAction() {
     if (state === "MENU") {
+      btnMenuLevels.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Select Mission</h3>
+      <div class="menu-panel-actions">
+        <button id="pick-lvl-1" class="btn-secondary">Level 1: Training</button>
+        <button id="pick-lvl-2" class="btn-secondary">Level 2: Security</button>
+      </div>
+    `;
+    document.getElementById("pick-lvl-1").addEventListener("click", () => {
       loadLevel(0, false);
+      state = "PLAYING";
+      hideOverlay();
+    });
+    document.getElementById("pick-lvl-2").addEventListener("click", () => {
+      loadLevel(1, false);
+      state = "PLAYING";
+      hideOverlay();
+    });
+  });
+
+  btnMenuInstructions.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Mission Briefing</h3>
+      <ul>
+        <li><strong>Movement:</strong> Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to move silently.</li>
+        <li><strong>Vision Cones:</strong> Stay out of yellow guard cones. Walls and moving blockers block line-of-sight.</li>
+        <li><strong>Terminals:</strong> Approach <strong>T1</strong> &amp; <strong>T2</strong> and <strong>Hold [E]</strong> to hack both, then reach the unlocked <strong>EXIT</strong>.</li>
+      </ul>
+    `;
+  });
+
+  btnMenuSettings.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Audio Settings</h3>
+      <div class="menu-panel-actions">
+        <button id="menu-toggle-music" class="btn-secondary">Music: ${musicEnabled ? "ON" : "OFF"}</button>
+        <button id="menu-toggle-sfx" class="btn-secondary">SFX: ${sfxEnabled ? "ON" : "OFF"}</button>
+      </div>
+    `;
+    document.getElementById("menu-toggle-music").addEventListener("click", () => {
+      btnMusic.click();
+      document.getElementById("menu-toggle-music").textContent = `Music: ${musicEnabled ? "ON" : "OFF"}`;
+    });
+    document.getElementById("menu-toggle-sfx").addEventListener("click", () => {
+      btnSfx.click();
+      document.getElementById("menu-toggle-sfx").textContent = `SFX: ${sfxEnabled ? "ON" : "OFF"}`;
+    });
+  });
+
+  loadLevel(0, false);
       state = "PLAYING";
       hideOverlay();
     } else if (state === "LOSE") {
@@ -1045,7 +1108,62 @@
       state = "PLAYING";
       hideOverlay();
     } else if (state === "WIN") {
+      btnMenuLevels.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Select Mission</h3>
+      <div class="menu-panel-actions">
+        <button id="pick-lvl-1" class="btn-secondary">Level 1: Training</button>
+        <button id="pick-lvl-2" class="btn-secondary">Level 2: Security</button>
+      </div>
+    `;
+    document.getElementById("pick-lvl-1").addEventListener("click", () => {
       loadLevel(0, false);
+      state = "PLAYING";
+      hideOverlay();
+    });
+    document.getElementById("pick-lvl-2").addEventListener("click", () => {
+      loadLevel(1, false);
+      state = "PLAYING";
+      hideOverlay();
+    });
+  });
+
+  btnMenuInstructions.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Mission Briefing</h3>
+      <ul>
+        <li><strong>Movement:</strong> Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to move silently.</li>
+        <li><strong>Vision Cones:</strong> Stay out of yellow guard cones. Walls and moving blockers block line-of-sight.</li>
+        <li><strong>Terminals:</strong> Approach <strong>T1</strong> &amp; <strong>T2</strong> and <strong>Hold [E]</strong> to hack both, then reach the unlocked <strong>EXIT</strong>.</li>
+      </ul>
+    `;
+  });
+
+  btnMenuSettings.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Audio Settings</h3>
+      <div class="menu-panel-actions">
+        <button id="menu-toggle-music" class="btn-secondary">Music: ${musicEnabled ? "ON" : "OFF"}</button>
+        <button id="menu-toggle-sfx" class="btn-secondary">SFX: ${sfxEnabled ? "ON" : "OFF"}</button>
+      </div>
+    `;
+    document.getElementById("menu-toggle-music").addEventListener("click", () => {
+      btnMusic.click();
+      document.getElementById("menu-toggle-music").textContent = `Music: ${musicEnabled ? "ON" : "OFF"}`;
+    });
+    document.getElementById("menu-toggle-sfx").addEventListener("click", () => {
+      btnSfx.click();
+      document.getElementById("menu-toggle-sfx").textContent = `SFX: ${sfxEnabled ? "ON" : "OFF"}`;
+    });
+  });
+
+  loadLevel(0, false);
       state = "PLAYING";
       hideOverlay();
     }
@@ -1053,7 +1171,62 @@
 
   function restartCurrentLevel() {
     if (state === "WIN") {
+      btnMenuLevels.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Select Mission</h3>
+      <div class="menu-panel-actions">
+        <button id="pick-lvl-1" class="btn-secondary">Level 1: Training</button>
+        <button id="pick-lvl-2" class="btn-secondary">Level 2: Security</button>
+      </div>
+    `;
+    document.getElementById("pick-lvl-1").addEventListener("click", () => {
       loadLevel(0, false);
+      state = "PLAYING";
+      hideOverlay();
+    });
+    document.getElementById("pick-lvl-2").addEventListener("click", () => {
+      loadLevel(1, false);
+      state = "PLAYING";
+      hideOverlay();
+    });
+  });
+
+  btnMenuInstructions.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Mission Briefing</h3>
+      <ul>
+        <li><strong>Movement:</strong> Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to move silently.</li>
+        <li><strong>Vision Cones:</strong> Stay out of yellow guard cones. Walls and moving blockers block line-of-sight.</li>
+        <li><strong>Terminals:</strong> Approach <strong>T1</strong> &amp; <strong>T2</strong> and <strong>Hold [E]</strong> to hack both, then reach the unlocked <strong>EXIT</strong>.</li>
+      </ul>
+    `;
+  });
+
+  btnMenuSettings.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Audio Settings</h3>
+      <div class="menu-panel-actions">
+        <button id="menu-toggle-music" class="btn-secondary">Music: ${musicEnabled ? "ON" : "OFF"}</button>
+        <button id="menu-toggle-sfx" class="btn-secondary">SFX: ${sfxEnabled ? "ON" : "OFF"}</button>
+      </div>
+    `;
+    document.getElementById("menu-toggle-music").addEventListener("click", () => {
+      btnMusic.click();
+      document.getElementById("menu-toggle-music").textContent = `Music: ${musicEnabled ? "ON" : "OFF"}`;
+    });
+    document.getElementById("menu-toggle-sfx").addEventListener("click", () => {
+      btnSfx.click();
+      document.getElementById("menu-toggle-sfx").textContent = `SFX: ${sfxEnabled ? "ON" : "OFF"}`;
+    });
+  });
+
+  loadLevel(0, false);
     } else {
       loadLevel(currentLevelIndex, true);
       score = levelStartScore;
@@ -1096,6 +1269,61 @@
     sfxEnabled = !sfxEnabled;
     btnSfx.textContent = `SFX: ${sfxEnabled ? "ON" : "OFF"}`;
     btnSfx.classList.toggle("muted", !sfxEnabled);
+  });
+
+  btnMenuLevels.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Select Mission</h3>
+      <div class="menu-panel-actions">
+        <button id="pick-lvl-1" class="btn-secondary">Level 1: Training</button>
+        <button id="pick-lvl-2" class="btn-secondary">Level 2: Security</button>
+      </div>
+    `;
+    document.getElementById("pick-lvl-1").addEventListener("click", () => {
+      loadLevel(0, false);
+      state = "PLAYING";
+      hideOverlay();
+    });
+    document.getElementById("pick-lvl-2").addEventListener("click", () => {
+      loadLevel(1, false);
+      state = "PLAYING";
+      hideOverlay();
+    });
+  });
+
+  btnMenuInstructions.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Mission Briefing</h3>
+      <ul>
+        <li><strong>Movement:</strong> Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to move silently.</li>
+        <li><strong>Vision Cones:</strong> Stay out of yellow guard cones. Walls and moving blockers block line-of-sight.</li>
+        <li><strong>Terminals:</strong> Approach <strong>T1</strong> &amp; <strong>T2</strong> and <strong>Hold [E]</strong> to hack both, then reach the unlocked <strong>EXIT</strong>.</li>
+      </ul>
+    `;
+  });
+
+  btnMenuSettings.addEventListener("click", () => {
+    ensureAudio();
+    menuPanel.classList.remove("hidden");
+    menuPanel.innerHTML = `
+      <h3>Audio Settings</h3>
+      <div class="menu-panel-actions">
+        <button id="menu-toggle-music" class="btn-secondary">Music: ${musicEnabled ? "ON" : "OFF"}</button>
+        <button id="menu-toggle-sfx" class="btn-secondary">SFX: ${sfxEnabled ? "ON" : "OFF"}</button>
+      </div>
+    `;
+    document.getElementById("menu-toggle-music").addEventListener("click", () => {
+      btnMusic.click();
+      document.getElementById("menu-toggle-music").textContent = `Music: ${musicEnabled ? "ON" : "OFF"}`;
+    });
+    document.getElementById("menu-toggle-sfx").addEventListener("click", () => {
+      btnSfx.click();
+      document.getElementById("menu-toggle-sfx").textContent = `SFX: ${sfxEnabled ? "ON" : "OFF"}`;
+    });
   });
 
   loadLevel(0, false);
