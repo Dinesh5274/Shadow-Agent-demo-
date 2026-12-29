@@ -192,7 +192,7 @@
       safeZones: src.safeZones.map((z) => ({ ...z })),
       walls: src.walls.map((w) => ({ ...w })),
       movingBlockers: src.movingBlockers.map((b) => ({ ...b })),
-      terminals: src.terminals.map((t) => ({ ...t, active: false })),
+      terminals: src.terminals.map((t) => ({ ...t, active: false, progress: 0 })),
       guards: src.guards.map((g) => ({
         ...g,
         waypoints: g.waypoints ? g.waypoints.map((p) => ({ ...p })) : null
@@ -510,12 +510,30 @@
     return false;
   }
 
-  function checkTerminals() {
+  function isNearTerminal(t) {
+    const pad = 14;
+    return rectsOverlap(player, {
+      x: t.x - pad,
+      y: t.y - pad,
+      w: t.w + pad * 2,
+      h: t.h + pad * 2
+    });
+  }
+
+  function checkTerminals(dt) {
+    const HACK_DURATION = 1.2; // seconds to hold E
     for (const t of levelData.terminals) {
-      if (!t.active && rectsOverlap(player, t)) {
-        t.active = true;
-        score += 500;
-        updateHUD();
+      if (t.active) continue;
+
+      if (isNearTerminal(t) && keys["KeyE"]) {
+        t.progress = Math.min(1, t.progress + dt / HACK_DURATION);
+        if (t.progress >= 1) {
+          t.active = true;
+          score += 500;
+          updateHUD();
+        }
+      } else {
+        t.progress = Math.max(0, t.progress - dt * 1.5);
       }
     }
 
@@ -652,6 +670,29 @@
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 2;
       ctx.strokeRect(t.x, t.y, t.w, t.h);
+
+      // Interaction prompt & activation progress bar
+      if (!t.active && isNearTerminal(t)) {
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Hold [E]", t.x + t.w / 2, t.y - 16);
+        ctx.textAlign = "left";
+      }
+
+      if (!t.active && t.progress > 0) {
+        const barW = 40;
+        const barH = 6;
+        const bx = t.x + t.w / 2 - barW / 2;
+        const by = t.y - 11;
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(bx, by, barW, barH);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(bx, by, barW * t.progress, barH);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, by, barW, barH);
+      }
     }
 
     for (const g of levelData.guards) {
@@ -689,7 +730,7 @@
       updateMovingBlockers(dt);
       updateGuards(dt);
       movePlayer(dt);
-      checkTerminals();
+      checkTerminals(dt);
 
       if (state === "PLAYING" && checkDetection()) {
         state = "LOSE";
