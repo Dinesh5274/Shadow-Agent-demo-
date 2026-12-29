@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shadow Agent</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-wrapper">
+    <header class="hud">
+      <div class="hud-group">
+        <span class="hud-label">LEVEL</span>
+        <span id="hud-level" class="hud-value">1 / 2</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TERMINALS</span>
+        <span id="hud-terminals" class="hud-value">0 / 2</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SCORE</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TIME</span>
+        <span id="hud-timer" class="hud-value">00:00.0</span>
+      </div>
+      <button id="btn-restart" class="btn-restart" title="Restart Level (R)">Restart (R)</button>
+    </header>
+
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <h1 id="overlay-title">SHADOW AGENT</h1>
+          <p id="overlay-subtitle">Avoid enemy vision cones. Reach and activate both secure terminals.</p>
+          <p id="overlay-stats" class="overlay-stats hidden"></p>
+          <button id="overlay-btn" class="btn-primary">Start Mission</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="controls-hint">
+      Move: <strong>WASD</strong> or <strong>Arrow Keys</strong> &nbsp;|&nbsp; Restart: <strong>R</strong>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
