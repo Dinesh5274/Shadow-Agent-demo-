@@ -52,6 +52,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-restart.muted {
+  color: #64748b;
+  border-color: #1e293b;
+}
+
 .btn-restart {
   background: #1e293b;
   color: #e2e8f0;

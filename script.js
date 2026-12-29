@@ -6,6 +6,8 @@
   const hudTerminals = document.getElementById("hud-terminals");
   const hudScore = document.getElementById("hud-score");
   const hudTimer = document.getElementById("hud-timer");
+  const btnMusic = document.getElementById("btn-music");
+  const btnSfx = document.getElementById("btn-sfx");
   const btnRestart = document.getElementById("btn-restart");
 
   const overlay = document.getElementById("overlay");
@@ -26,7 +28,90 @@
   let levelTime = 0;
   let totalTime = 0;
   let animClock = 0;
+  let playerStepTimer = 0;
+  let guardStepTimer = 0;
   let detectingGuardIndex = -1;
+
+  // --- Web Audio API Synthesizer ---
+  let audioCtx = null;
+  let musicEnabled = true;
+  let sfxEnabled = true;
+  let ambienceGain = null;
+  let ambienceStarted = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    if (audioCtx && !ambienceStarted) {
+      startAmbience();
+    }
+  }
+
+  function startAmbience() {
+    if (!audioCtx || ambienceStarted) return;
+    ambienceStarted = true;
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    ambienceGain = audioCtx.createGain();
+
+    osc1.type = "sine";
+    osc1.frequency.value = 55;
+    osc2.type = "triangle";
+    osc2.frequency.value = 82.41;
+
+    filter.type = "lowpass";
+    filter.frequency.value = 180;
+
+    ambienceGain.gain.value = musicEnabled ? 0.06 : 0;
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(ambienceGain);
+    ambienceGain.connect(audioCtx.destination);
+
+    osc1.start();
+    osc2.start();
+  }
+
+  function playTone(freq, duration, type = "sine", vol = 0.12, slideTo = null) {
+    if (!sfxEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function playPlayerFootstep() {
+    playTone(140, 0.06, "triangle", 0.05, 80);
+  }
+
+  function playGuardFootstep() {
+    playTone(95, 0.07, "sine", 0.04, 60);
+  }
+
+  function playTerminalActivated() {
+    playTone(523.25, 0.12, "sine", 0.12);
+    setTimeout(() => playTone(659.25, 0.18, "sine", 0.12), 90);
+  }
+
+  function playDetectionAlert() {
+    playTone(620, 0.14, "sawtooth", 0.14, 440);
+    setTimeout(() => playTone(620, 0.18, "sawtooth", 0.14, 380), 150);
+  }
 
   const keys = {};
   const player = { x: 0, y: 0, w: PLAYER_SIZE, h: PLAYER_SIZE, moving: false, facing: 0 };
@@ -299,6 +384,13 @@
     player.moving = dx !== 0 || dy !== 0;
     if (player.moving) {
       player.facing = Math.atan2(dy, dx);
+      playerStepTimer -= dt;
+      if (playerStepTimer <= 0) {
+        playPlayerFootstep();
+        playerStepTimer = 0.28;
+      }
+    } else {
+      playerStepTimer = 0;
     }
 
     const obstacles = levelData.walls.concat(levelData.movingBlockers);
@@ -588,6 +680,7 @@
         if (t.progress >= 1) {
           t.active = true;
           score += 500;
+          playTerminalActivated();
           updateHUD();
         }
       } else {
@@ -848,6 +941,16 @@
 
     if (state === "PLAYING") {
       levelTime += dt;
+      const anyGuardMoving = levelData.guards.some(
+        (g) => g.type === "patrol" && (!g.pauseTimer || g.pauseTimer <= 0)
+      );
+      if (anyGuardMoving) {
+        guardStepTimer -= dt;
+        if (guardStepTimer <= 0) {
+          playGuardFootstep();
+          guardStepTimer = 0.42;
+        }
+      }
       if (levelData.timeLimit !== null && levelTime >= levelData.timeLimit) {
         levelTime = levelData.timeLimit;
         state = "LOSE";
@@ -871,6 +974,7 @@
       if (state === "PLAYING" && checkDetection()) {
         state = "LOSE";
         score = levelStartScore;
+        playDetectionAlert();
         updateHUD();
         showOverlay(
           "DETECTED",
@@ -920,6 +1024,7 @@
   }
 
   window.addEventListener("keydown", (e) => {
+    ensureAudio();
     keys[e.code] = true;
     if (e.code === "KeyR" && state !== "MENU") {
       restartCurrentLevel();
@@ -930,8 +1035,29 @@
     keys[e.code] = false;
   });
 
-  overlayBtn.addEventListener("click", handleAction);
-  btnRestart.addEventListener("click", restartCurrentLevel);
+  overlayBtn.addEventListener("click", () => {
+    ensureAudio();
+    handleAction();
+  });
+  btnRestart.addEventListener("click", () => {
+    ensureAudio();
+    restartCurrentLevel();
+  });
+  btnMusic.addEventListener("click", () => {
+    ensureAudio();
+    musicEnabled = !musicEnabled;
+    btnMusic.textContent = `Music: ${musicEnabled ? "ON" : "OFF"}`;
+    btnMusic.classList.toggle("muted", !musicEnabled);
+    if (ambienceGain && audioCtx) {
+      ambienceGain.gain.setValueAtTime(musicEnabled ? 0.06 : 0, audioCtx.currentTime);
+    }
+  });
+  btnSfx.addEventListener("click", () => {
+    ensureAudio();
+    sfxEnabled = !sfxEnabled;
+    btnSfx.textContent = `SFX: ${sfxEnabled ? "ON" : "OFF"}`;
+    btnSfx.classList.toggle("muted", !sfxEnabled);
+  });
 
   loadLevel(0, false);
   requestAnimationFrame(loop);
