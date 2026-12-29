@@ -3,9 +3,13 @@
   const ctx = canvas.getContext("2d");
 
   const hudLevel = document.getElementById("hud-level");
-  const hudTerminals = document.getElementById("hud-terminals");
+  const hudT1 = document.getElementById("hud-t1");
+  const hudT2 = document.getElementById("hud-t2");
+  const hudDetect = document.getElementById("hud-detect");
   const hudScore = document.getElementById("hud-score");
   const hudTimer = document.getElementById("hud-timer");
+  const hudObjective = document.getElementById("hud-objective");
+  const hudExit = document.getElementById("hud-exit");
   const btnMusic = document.getElementById("btn-music");
   const btnSfx = document.getElementById("btn-sfx");
   const btnRestart = document.getElementById("btn-restart");
@@ -311,10 +315,45 @@
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${tenths}`;
   }
 
+  function getDetectionLevel() {
+    if (!levelData) return 0;
+    if (state === "LOSE") return 100;
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2;
+    let maxExposure = 0;
+    for (const g of levelData.guards) {
+      const dist = Math.hypot(px - g.x, py - g.y);
+      if (dist < g.range * 1.35) {
+        const proximity = Math.max(0, 1 - dist / (g.range * 1.35));
+        maxExposure = Math.max(maxExposure, Math.round(proximity * 85));
+      }
+    }
+    return maxExposure;
+  }
+
   function updateHUD() {
     hudLevel.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
-    const activeCount = levelData ? levelData.terminals.filter((t) => t.active).length : 0;
-    hudTerminals.textContent = `${activeCount} / 2`;
+
+    if (levelData) {
+      const t1 = levelData.terminals[0];
+      const t2 = levelData.terminals[1];
+      hudT1.textContent = t1.active ? "ACTIVE" : "LOCKED";
+      hudT1.className = `hud-value ${t1.active ? "status-active" : "status-locked"}`;
+      hudT2.textContent = t2.active ? "ACTIVE" : "LOCKED";
+      hudT2.className = `hud-value ${t2.active ? "status-active" : "status-locked"}`;
+
+      const bothActive = t1.active && t2.active;
+      hudObjective.textContent = bothActive
+        ? "Objective: Reach the unlocked EXIT!"
+        : "Objective: Activate both secure terminals (Hold E)";
+      hudExit.textContent = bothActive ? "EXIT: UNLOCKED" : "EXIT: LOCKED";
+      hudExit.className = `exit-badge ${bothActive ? "unlocked" : "locked"}`;
+    }
+
+    const detectPct = getDetectionLevel();
+    hudDetect.textContent = `${detectPct}%`;
+    hudDetect.style.color = detectPct >= 75 ? "#ef4444" : detectPct >= 40 ? "#f59e0b" : "#38bdf8";
+
     hudScore.textContent = score;
     if (levelData && levelData.timeLimit !== null) {
       const remaining = Math.max(0, levelData.timeLimit - levelTime);

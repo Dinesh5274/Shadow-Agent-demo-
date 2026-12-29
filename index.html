@@ -14,8 +14,16 @@
         <span id="hud-level" class="hud-value">1 / 2</span>
       </div>
       <div class="hud-group">
-        <span class="hud-label">TERMINALS</span>
-        <span id="hud-terminals" class="hud-value">0 / 2</span>
+        <span class="hud-label">T1</span>
+        <span id="hud-t1" class="hud-value status-locked">LOCKED</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">T2</span>
+        <span id="hud-t2" class="hud-value status-locked">LOCKED</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">DETECT</span>
+        <span id="hud-detect" class="hud-value">0%</span>
       </div>
       <div class="hud-group">
         <span class="hud-label">SCORE</span>
@@ -31,6 +39,11 @@
         <button id="btn-restart" class="btn-restart" title="Restart Level (R)">Restart (R)</button>
       </div>
     </header>
+
+    <div class="objective-bar">
+      <span id="hud-objective">Objective: Activate both secure terminals</span>
+      <span id="hud-exit" class="exit-badge locked">EXIT: LOCKED</span>
+    </div>
 
     <div class="canvas-container">
       <canvas id="gameCanvas" width="960" height="540"></canvas>
