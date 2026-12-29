@@ -124,6 +124,7 @@
 
   const keys = {};
   const player = { x: 0, y: 0, w: PLAYER_SIZE, h: PLAYER_SIZE, moving: false, facing: 0 };
+  const trail = [];
   let levelData = null;
 
   const LEVELS = [
@@ -439,10 +440,16 @@
       playerStepTimer -= dt;
       if (playerStepTimer <= 0) {
         playPlayerFootstep();
+        trail.push({ x: player.x + player.w / 2, y: player.y + player.h / 2, life: 0.45 });
         playerStepTimer = 0.28;
       }
     } else {
       playerStepTimer = 0;
+    }
+
+    for (let i = trail.length - 1; i >= 0; i--) {
+      trail[i].life -= dt;
+      if (trail[i].life <= 0) trail.splice(i, 1);
     }
 
     const obstacles = levelData.walls.concat(levelData.movingBlockers);
@@ -480,8 +487,19 @@
     }
     ctx.restore();
 
-    // Exit location
+    // Exit location with animated unlock beacon
     const exitUnlocked = levelData.terminals.every((t) => t.active);
+    if (exitUnlocked) {
+      const ex = levelData.exit.x + levelData.exit.w / 2;
+      const ey = levelData.exit.y + levelData.exit.h / 2;
+      const ringR = 26 + ((animClock * 24) % 16);
+      const ringAlpha = Math.max(0, 0.55 - ((ringR - 26) / 16) * 0.55);
+      ctx.beginPath();
+      ctx.arc(ex, ey, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(16, 185, 129, ${ringAlpha})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.fillStyle = exitUnlocked ? "rgba(16, 185, 129, 0.28)" : "rgba(100, 116, 139, 0.2)";
     ctx.fillRect(levelData.exit.x, levelData.exit.y, levelData.exit.w, levelData.exit.h);
     ctx.strokeStyle = exitUnlocked ? "#10b981" : "#64748b";
@@ -681,8 +699,19 @@
     }
     ctx.restore();
 
-    // Exit location
+    // Exit location with animated unlock beacon
     const exitUnlocked = levelData.terminals.every((t) => t.active);
+    if (exitUnlocked) {
+      const ex = levelData.exit.x + levelData.exit.w / 2;
+      const ey = levelData.exit.y + levelData.exit.h / 2;
+      const ringR = 26 + ((animClock * 24) % 16);
+      const ringAlpha = Math.max(0, 0.55 - ((ringR - 26) / 16) * 0.55);
+      ctx.beginPath();
+      ctx.arc(ex, ey, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(16, 185, 129, ${ringAlpha})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.fillStyle = exitUnlocked ? "rgba(16, 185, 129, 0.28)" : "rgba(100, 116, 139, 0.2)";
     ctx.fillRect(levelData.exit.x, levelData.exit.y, levelData.exit.w, levelData.exit.h);
     ctx.strokeStyle = exitUnlocked ? "#10b981" : "#64748b";
@@ -823,8 +852,19 @@
     }
     ctx.restore();
 
-    // Exit location
+    // Exit location with animated unlock beacon
     const exitUnlocked = levelData.terminals.every((t) => t.active);
+    if (exitUnlocked) {
+      const ex = levelData.exit.x + levelData.exit.w / 2;
+      const ey = levelData.exit.y + levelData.exit.h / 2;
+      const ringR = 26 + ((animClock * 24) % 16);
+      const ringAlpha = Math.max(0, 0.55 - ((ringR - 26) / 16) * 0.55);
+      ctx.beginPath();
+      ctx.arc(ex, ey, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(16, 185, 129, ${ringAlpha})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.fillStyle = exitUnlocked ? "rgba(16, 185, 129, 0.28)" : "rgba(100, 116, 139, 0.2)";
     ctx.fillRect(levelData.exit.x, levelData.exit.y, levelData.exit.w, levelData.exit.h);
     ctx.strokeStyle = exitUnlocked ? "#10b981" : "#64748b";
@@ -873,6 +913,11 @@
       ctx.strokeStyle = "#94a3b8";
       ctx.lineWidth = 2;
       ctx.strokeRect(b.x, b.y, b.w, b.h);
+
+      ctx.fillStyle = "rgba(56, 189, 248, 0.65)";
+      ctx.beginPath();
+      ctx.arc(b.x + b.w / 2, b.y + b.h / 2, 3 + Math.sin(animClock * 6) * 1, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     for (const t of levelData.terminals) {
@@ -953,6 +998,14 @@
       ctx.fillText("1. Avoid yellow vision cones", 28, 395);
       ctx.fillText("2. Use walls as cover", 185, 250);
       ctx.fillText("3. Hold [E] at both terminals, then reach EXIT", 520, 495);
+    }
+
+    // Player footstep trail
+    for (const pt of trail) {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 4 * (pt.life / 0.45), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(56, 189, 248, ${pt.life * 0.6})`;
+      ctx.fill();
     }
 
     const pBob = player.moving ? Math.sin(animClock * 14) * 1.8 : 0;
